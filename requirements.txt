@@ -1,0 +1,12 @@
+flask
+flask-cors
+flask-limiter
+python-dotenv
+anthropic
+requests
+psutil
+cryptography
+pygments
+fake-useragent
+gunicorn
+unofficial-claude-api

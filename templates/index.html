@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVG — HACKER // ULTIMATE TERMINAL v4.6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --green: #00ff41;
+            --green-dim: rgba(0, 255, 65, 0.15);
+            --bg: #000800;
+            --border: rgba(0, 255, 65, 0.3);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--green);
+            font-family: 'JetBrains Mono', monospace;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* MATRIX BACKGROUND */
+        #matrix-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        /* TERMINAL STRUCTURE */
+        .terminal-container {
+            width: 95vw;
+            height: 92vh;
+            background: rgba(0, 5, 0, 0.9);
+            border: 1px solid var(--border);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* HEADER & STATUS BAR */
+        .header {
+            background: var(--green-dim);
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .stats-panel {
+            display: flex;
+            gap: 20px;
+            padding: 5px 20px;
+            background: rgba(0, 255, 65, 0.05);
+            font-size: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 220px;
+            border-right: 1px solid var(--border);
+            padding: 15px;
+            font-size: 11px;
+            background: rgba(0, 10, 0, 0.5);
+        }
+
+        .output-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .output-area::-webkit-scrollbar { width: 5px; }
+        .output-area::-webkit-scrollbar-thumb { background: var(--green); }
+
+        /* MESSAGES */
+        .msg { margin-bottom: 10px; line-height: 1.6; animation: fadeIn 0.3s; }
+        .msg-user { color: #fff; border-left: 2px solid #fff; padding-left: 10px; }
+        .msg-ai { color: var(--green); }
+        .msg-ai pre { background: rgba(0, 0, 0, 0.5); padding: 10px; border: 1px solid var(--border); margin: 10px 0; overflow-x: auto; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* INPUT AREA */
+        .input-box {
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 20, 0, 0.8);
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-family: inherit;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background: var(--green);
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .loading-dots:after {
+            content: ' .';
+            animation: dots 1s steps(5, end) infinite;
+        }
+        @keyframes dots { 0%, 20% { content: ' .'; } 40% { content: ' ..'; } 60% { content: ' ...'; } }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <div class="terminal-container">
+        <div class="header">
+            <div class="font-bold tracking-widest">AVG_HACKER_OS_v4.6 [KERNEL_ACTIVE]</div>
+            <div id="clock">00:00:00</div>
+        </div>
+
+        <div class="stats-panel" id="live-stats">
+            <span>CPU: <span id="cpu-load">--%</span></span>
+            <span>RAM: <span id="ram-load">--%</span></span>
+            <span>NET: <span id="net-io">↑0 ↓0</span></span>
+            <span>STATUS: <span id="sys-status" class="text-white">SCANNING...</span></span>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="mb-4 text-white opacity-50 underline text-[9px] uppercase">Buyruqlar Paneli</div>
+                <ul class="space-y-2">
+                    <li class="hover:bg-green-900 cursor-pointer p-1" onclick="insertCmd('/clear')">> /clear</li>
+                    <li class="hover:bg-green-900 cursor-pointer p-1" onclick="insertCmd('/stats')">> /stats</li>
+                    <li class="hover:bg-green-900 cursor-pointer p-1" onclick="insertCmd('Kibernetika asoslari haqida')">> AI_INFO</li>
+                </ul>
+
+                <div class="mt-8 mb-4 text-white opacity-50 underline text-[9px] uppercase">Xavfsizlik</div>
+                <div class="text-[10px] space-y-2">
+                    <div>MODE: <span class="text-white">ENCRYPTED</span></div>
+                    <div>TUNNEL: <span class="text-white">BYPASS_V3</span></div>
+                </div>
+            </div>
+
+            <div class="output-area" id="output">
+                <div class="msg text-[12px] opacity-70">
+                    [SYSTEM] Tizim yuklanmoqda...<br>
+                    [SYSTEM] Anthropic Nexus ulanmoqda...<br>
+                    [SYSTEM] Xush kelibsiz, root@avg. Tayyor!
+                </div>
+            </div>
+        </div>
+
+        <div class="input-box">
+            <span class="text-white font-bold">root@avg:~$</span>
+            <input type="text" id="userInput" placeholder="Buyruqni kiriting..." autocomplete="off">
+            <div id="typing-status" class="hidden text-[10px] opacity-50 mt-1 italic mr-4">Nexus ishlov bermoqda...</div>
+        </div>
+    </div>
+
+    <script>
+        const output = document.getElementById('output');
+        const input = document.getElementById('userInput');
+        const statsPanel = document.getElementById('live-stats');
+        let sessionId = localStorage.getItem('hacker_sid') || Math.random().toString(36).substring(7);
+        localStorage.setItem('hacker_sid', sessionId);
+
+        // 1. CLOCK
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        // 2. LIVE SYSTEM STATS (Back-end bilan bog'lanish)
+        async function updateStats() {
+            try {
+                const res = await fetch('/api/v1/system/health');
+                const data = await res.json();
+                document.getElementById('cpu-load').innerText = data.metrics.cpu;
+                document.getElementById('ram-load').innerText = data.metrics.ram;
+                document.getElementById('net-io').innerText = `↑${data.metrics.net_sent} ↓${data.metrics.net_recv}`;
+                document.getElementById('sys-status').innerText = "OPERATIONAL";
+            } catch (e) {
+                document.getElementById('sys-status').innerText = "OFFLINE";
+            }
+        }
+        setInterval(updateStats, 5000);
+
+        // 3. MATRIX EFFECT
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$+-*/=%#&_".split("");
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 8, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00ff41";
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // 4. CHAT LOGIC
+        input.addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter' && input.value.trim() !== '') {
+                const cmd = input.value;
+                addMessage('user', cmd);
+                input.value = '';
+                input.disabled = true;
+
+                // Backend so'rovi
+                try {
+                    document.getElementById('typing-status').classList.remove('hidden');
+                    const response = await fetch('/api/v1/nexus/execute', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ cmd: cmd, session_id: sessionId })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if(data.status === "SUCCESS" || data.status === "LOCAL") {
+                        const content = (typeof data.payload === 'object') ? JSON.stringify(data.payload, null, 2) : data.payload;
+                        addMessage('ai', content);
+                    } else {
+                        addMessage('ai', "!! XATO: " + data.payload);
+                    }
+                } catch (err) {
+                    addMessage('ai', "!! KERNEL_CRITICAL_FAILURE: Server bilan aloqa yo'q.");
+                } finally {
+                    input.disabled = false;
+                    input.focus();
+                    document.getElementById('typing-status').classList.add('hidden');
+                }
+            }
+        });
+
+        function addMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `msg msg-${sender}`;
+            const header = sender === 'user' ? 'root@avg:~$ ' : '[NEXUS_AI]: ';
+            
+            if (sender === 'ai') {
+                div.innerHTML = `<span class="opacity-50">${header}</span><div class="markdown-body">${marked.parse(text)}</div>`;
+            } else {
+                div.innerHTML = `<span class="opacity-50">${header}</span>${text}`;
+            }
+            
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function insertCmd(txt) {
+            input.value = txt;
+            input.focus();
+        }
+
+    </script>
+</body>
+</html>
